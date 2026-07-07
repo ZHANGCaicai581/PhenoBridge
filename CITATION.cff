@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use PhenoBridge, please cite this repository and update the citation to the final manuscript when available."
+title: "PhenoBridge"
+version: 0.1.0
+type: software
+authors:
+  - family-names: Zhang
+    given-names: Caicai
+repository-code: "https://github.com/ZHANGCaicai581/PhenoBridge"
+license: MIT
+date-released: 2026-07-07
+abstract: >-
+  PhenoBridge is a graph-guided contrastive framework for transferring
+  phenotype information from labeled bulk RNA-seq cohorts to single-cell and
+  spatial transcriptomic observations.

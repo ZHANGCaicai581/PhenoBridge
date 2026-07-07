@@ -1,28 +1,38 @@
 # PhenoBridge
 
-PhenoBridge is a graph-guided contrastive framework for transferring phenotype information from labeled bulk RNA-seq cohorts to unlabeled single-cell or spatial transcriptomic observations.
+[![Python](https://img.shields.io/badge/python-3.10%2B-1f4b99.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-0f766e.svg)](LICENSE)
+[![Repo](https://img.shields.io/badge/GitHub-ZHANGCaicai581%2FPhenoBridge-111827.svg)](https://github.com/ZHANGCaicai581/PhenoBridge)
 
-This repository packages the manuscript method into a standalone, GitHub-ready Python project with:
+PhenoBridge is a graph-guided contrastive framework for transferring phenotype information from labeled bulk RNA-seq cohorts to unlabeled single-cell and spatial transcriptomic observations.
 
-- an installable `phenobridge` module
-- a CLI for config-driven runs
+![PhenoBridge method overview](docs/assets/phenobridge-method-overview.png)
+
+## Why PhenoBridge
+
+Bulk transcriptomic cohorts often contain the strongest clinical or phenotype labels, while single-cell and spatial assays provide the biological resolution needed for interpretation. PhenoBridge bridges those two settings by learning phenotype-aware representations from bulk data and projecting cells or spatial spots into that phenotype-informed space.
+
+The public package in this repository provides:
+
+- an installable `phenobridge` Python package
+- a config-driven CLI for end-to-end runs
 - support for `binary`, `continuous`, and `multitask` bulk phenotypes
-- optional spatial graph fusion when target coordinates are available
+- optional spatial graph fusion for coordinate-aware target datasets
 - user-facing outputs including CSV, H5AD, selected genes, training history, and run summaries
 
-## What The Package Does
+## Method Summary
 
-PhenoBridge:
+PhenoBridge follows four main stages:
 
-1. Harmonizes bulk and target data into a shared gene space.
-2. Builds a bulk-derived gene co-expression graph.
-3. Trains a graph-guided contrastive model using bulk supervision and target anchors.
-4. Produces observation-level phenotype scores for cells or spatial spots.
-5. Calibrates scores into interpretable risk groups and optionally smooths them with k-NN.
+1. Use phenotype-rich bulk RNA-seq cohorts as supervision anchors.
+2. Harmonize bulk and target data in a shared gene space and construct a bulk-derived coexpression graph.
+3. Train a graph-guided contrastive model with supervised phenotype prediction and soft-probability target alignment.
+4. Infer observation-level phenotype scores, calibrate them into interpretable states, and support downstream validation and interpretation.
 
 ## Installation
 
 ```bash
+git clone https://github.com/ZHANGCaicai581/PhenoBridge.git
 cd PhenoBridge
 pip install -e .
 ```
@@ -35,25 +45,25 @@ pip install -e ".[dev]"
 
 ## Quickstart
 
-Create a starter config:
+Initialize a starter config:
 
 ```bash
 phenobridge init-config --output phenobridge_config.json
 ```
 
-Validate it after editing your paths:
+Validate it after editing the input paths:
 
 ```bash
 phenobridge validate-config --config phenobridge_config.json
 ```
 
-Run the pipeline:
+Run the full pipeline:
 
 ```bash
 phenobridge run --config phenobridge_config.json
 ```
 
-You can override fields without editing the file:
+You can override individual settings from the command line:
 
 ```bash
 phenobridge run \
@@ -62,40 +72,31 @@ phenobridge run \
   --set results_dir="./phenobridge_rerun"
 ```
 
-## Input Requirements
+## Inputs
 
 ### Bulk matrix
 
-Two formats are supported:
+Two bulk formats are supported:
 
-1. Table format:
-   - one column named `phenotype` for binary labels
-   - gene expression columns for all remaining features
-   - optional continuous column for `multitask`
-2. Legacy format:
-   - first row contains phenotype labels
-   - first column contains gene identifiers
+1. Table format with a `phenotype` column plus gene-expression feature columns.
+2. Legacy matrix format where the first row stores phenotype labels and the first column stores gene identifiers.
 
 Delimited text is auto-detected, so `.csv` and `.tsv` both work.
 
-### Target data
+### Target single-cell or spatial data
 
-Target input must be an `.h5ad` file.
+The target dataset must be an `.h5ad` file.
 
-- Genes can live in `adata.var_names` or `adata.var["feature_name"]`.
-- Spatial coordinates are detected from:
-  - `adata.obsm["spatial"]`
-  - or `adata.obs[["x", "y"]]`
-  - or `adata.obs[["X", "Y"]]`
-  - or `adata.obs[["spatial_x", "spatial_y"]]`
+- Genes can come from `adata.var_names` or `adata.var["feature_name"]`.
+- Spatial coordinates are detected from `adata.obsm["spatial"]` or common coordinate columns in `adata.obs`.
 
 ### Optional gene list
 
-An optional gene list table can restrict the shared feature space. Common column names such as `gene`, `Gene`, `symbol`, and `Symbol` are detected automatically.
+An optional gene list can be used to restrict the shared feature space. Common columns such as `gene`, `Gene`, `symbol`, and `Symbol` are detected automatically.
 
 ## Outputs
 
-Each run writes a timestamped result set under `results_dir`:
+Each run writes a timestamped result bundle under `results_dir`:
 
 - `best_model.pt`
 - `phenobridge_results_<timestamp>.csv`
@@ -108,7 +109,7 @@ Each run writes a timestamped result set under `results_dir`:
 - `run_summary_<timestamp>.json`
 - `config_used.json`
 
-## Minimal Python API
+## Python API
 
 ```python
 from phenobridge import PhenoBridgeConfig, run_phenobridge
@@ -126,10 +127,27 @@ print(outputs["silhouette"])
 print(outputs["files"]["results_csv"])
 ```
 
-## Included Example
+## Repository Layout
 
-See [`examples/phenobridge_config.json`](examples/phenobridge_config.json) for a complete starter config.
+```text
+PhenoBridge/
+├── docs/assets/                # Figures for the repository and manuscript-facing docs
+├── examples/                  # Starter configs
+├── src/phenobridge/           # Package source
+├── tests/                     # Lightweight unit tests
+├── CONTRIBUTING.md            # Contribution guidance
+├── CITATION.cff               # GitHub citation metadata
+└── README.md
+```
+
+## Citation
+
+If you use this repository, please cite the software entry exposed by GitHub and update the citation to the final manuscript when available. The repository citation metadata lives in [`CITATION.cff`](CITATION.cff).
+
+## Contributing
+
+Contributions that improve robustness, documentation, examples, and modality support are welcome. Please start with [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Scope
 
-This package is the clean public-facing framework layer. It is intentionally separated from the larger local analysis workspace so the GitHub repo can stay focused on the method, not on project-specific data, logs, and manuscript outputs.
+This repository is the clean public-facing framework layer. It is intentionally separated from the larger local analysis workspace so the GitHub repo stays focused on the method, package, and reproducible entrypoints rather than project-specific data and logs.
